@@ -1,0 +1,30 @@
+/* Testing helper: plays every minigame properly with real input events and reports the scores.
+   In the browser console:  import('/tools/minibot.js').then(() => MiniBot.all()).then(console.log)      MiniBot.one('lift', {level: 2}) plays one. */
+(function () {
+  const w = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector('#mini ' + s), $$ = s => [...document.querySelectorAll('#mini ' + s)];
+  const key = (t, code, k) => window.dispatchEvent(new KeyboardEvent(t, { code, key: k || code, bubbles: true })), P = (el, t, x) => el.dispatchEvent(new PointerEvent(t, Object.assign({ bubbles: true, cancelable: true, pointerId: 1 }, x)));
+  const flat = d => [].concat(...Object.values(d));
+  const PLAY = {
+    async titrate(on) { while (on()) { const pk = $('.pk'), b = $('[data-done]'); if (!pk || !b || b.disabled) { await w(30); continue; } key('keydown', 'Space'); while (on() && +$('.pk').getAttribute('opacity') < .15) await w(8); key('keyup', 'Space'); await w(60); if (on() && $('[data-done]')) $('[data-done]').click(); await w(300); } },
+    async quiz(on) { const Q = flat(DATA.quiz); while (on()) { const h = $('.quiz h3'); if (h && !$('.opt.good')) { const q = Q.find(x => x[0] === h.textContent); $$('.opt').find(o => o.textContent.slice(1) === q[1]).click(); } await w(120); } },
+    async poem(on) { const L = [].concat(...flat(DATA.poems).map(p => p.l)); while (on()) { const o = $$('.opt'); if (o.length) { const t = o.map(x => x.textContent), l = L.find(l => l[1].every(c => t.includes(c[0].replace(/\*/g, '')))); const best = l[1].slice().sort((a, b) => b[1] - a[1])[0][0].replace(/\*/g, ''); o[t.indexOf(best)].click(); } await w(80); } },
+    async lift(on) { while (on()) { const z = $('.lm u'), m = $('.lm b'); if (z && m && /^Rep/.test($('.lr').textContent)) { const c = parseFloat(z.style.left) + parseFloat(z.style.width) / 2; if (Math.abs(parseFloat(m.style.left) - c) < parseFloat(z.style.width) * .2) { key('keydown', 'Space'); key('keyup', 'Space'); await w(500); } } await w(5); } },
+    async simon(on) { let seq = [], was = -1; while (on()) { const m = $('.sm'); if (m && /Watch/.test(m.textContent)) { const i = $$('.pad').findIndex(p => p.classList.contains('lit')); if (i >= 0 && i !== was) seq.push(i); was = i; await w(10); } else if (m && /Your turn/.test(m.textContent)) { for (const k of seq) { P($$('.pad')[k], 'pointerdown'); await w(230); } seq = []; was = -1; await w(400); } else await w(20); } },
+    async dance(on) { while (on()) { ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'].forEach(k => key('keydown', k)); await w(70); } },
+    async fall(on) { while (on()) { const c = $('canvas'); if (c && c.items) { const r = c.getBoundingClientRect(), W = innerWidth < innerHeight * .9 ? 440 : 860, H = W === 440 ? 520 : 440, L = c.items, low = L.filter(o => !o.b && !o.d && o.y < H - 60).sort((p, q) => q.y - p.y)[0]; let x = low ? low.x : W / 2; const near = L.find(o => o.b && !o.d && o.y > H - 190 && Math.abs(o.x - x) < 62); if (near) x = near.x + (x < near.x ? -76 : 76); P($('.mgbody'), 'pointermove', { clientX: r.left + r.width * x / W, clientY: r.top + 10 }); } await w(16); } },
+    async stare(on) { let h = 0; while (on()) { const z = $('.smeter u'), b = $('.smeter b'); if (z && b) { const c = parseFloat(z.style.bottom) + parseFloat(z.style.height) / 2, v = parseFloat(b.style.bottom), prev = this.v || v, lead = v + (v - prev) * 7; this.v = v; const go = lead < c; if (go !== !!h) { key(go ? 'keydown' : 'keyup', 'Space'); h = go; } } await w(16); } key('keyup', 'Space'); },
+    async whack(on) { while (on()) { for (const h of $$('.hole.up')) if (/[💐🍫💍🎺🌹💤😴]/u.test(h.querySelector('em').textContent)) P(h, 'pointerdown'); await w(60); } },
+    async sort(on) { const C = flat(DATA.sorts).map(d => d.cards).flat(); while (on()) { const p = $('.sc p'); if (p && !$('.sc b')) { const c = C.find(x => x[0] === p.textContent); $(`[data-v=${c[1]}]`).click(); } await w(80); } },
+    async sneak(on) { let h = 0; while (on()) { const a = $('.wt.away'); if (!!a !== !!h) { key(a ? 'keydown' : 'keyup', 'Space'); h = a; } await w(12); } key('keyup', 'Space'); },
+    async mash(on) { while (on()) { key('keydown', 'Space'); key('keyup', 'Space'); await w(125); } },
+    async push(on) { for (let i = 0; i < 4 && on() && $('[data-a]'); i++) { $('[data-a]').click(); await w(250); } if (on() && $('[data-b]')) $('[data-b]').click(); while (on()) await w(50); },
+    async mix(on) { while (on()) { const t = $('.sw i'); if (t && !/EXACT|science|soup/.test($('.hint').textContent)) { const want = t.style.background; let done = 0; for (let c = 0; c < 6 && !done; c++) for (let m = 0; m < 6 && !done; m++) for (let y = 0; y < 6 && !done; y++) { if (c + m + y > 8) continue; $('[data-r]').click(); [c, m, y].forEach((n, i) => { for (let k = 0; k < n; k++) $$('.md .btn')[i].click(); }); if ($('.mine').style.background === want) done = 1; } $('[data-s]').click(); await w(1300); } await w(50); } }
+  };
+  window.MiniBot = {
+    async one(game, o, me) {
+      Mini.stop(); let res = null; const t0 = performance.now(); Mini.play({ game, o: Object.assign({ level: 2 }, o), title: game, how: 'test', me: me || 'walker', poetry: 50 }).then(r => { res = r; }); await w(60); $('[data-go]').click(); await w(30);
+      await Promise.race([PLAY[game](() => !res && !$('.mgend')), w(60000)]); await w(50); const g = $('.gr') ? $('.gr').textContent : '?'; if ($('.mgend [data-go]')) $('.mgend [data-go]').click(); await w(30); return `${game}${o && o.skin ? '/' + o.skin : ''}: ${res ? res.score : 'NO RESULT'} (${g}) in ${Math.round((performance.now() - t0) / 1000)}s`;
+    },
+    async all(list) { const out = []; for (const [g, s, me] of list || [['titrate'], ['quiz', 'orgo'], ['quiz', 'kids'], ['poem'], ['poem', 'lecture', 'gary'], ['lift'], ['simon', 'ritual'], ['dance'], ['fall', 'okc'], ['stare'], ['whack'], ['whack', 'sleep'], ['sort', 'policy'], ['sort', 'dating', 'gary'], ['sneak'], ['mash'], ['push', 'cook'], ['mix']]) { out.push(await this.one(g, s ? { skin: s } : {}, me)); (window.MB = out); } return out; }
+  };
+})();

@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Art check</title>
+<style>body{margin:0;background:#cfe0ea;font:14px sans-serif}#g{display:flex;flex-wrap:wrap;gap:6px;padding:6px}figure{margin:0;background:linear-gradient(#e9f3f8,#b7cbd8);border-radius:8px;text-align:center}svg{display:block}</style>
+<div id="g"></div>
+<script src="../js/hands.js"></script><script src="../js/cast.js"></script><script src="../js/backgrounds.js"></script>
+<script>
+/* ?m=main | all | fits&c=colin | expr&c=colin | poses&c=colin | bg     &w=230 sets the size */
+const q=new URLSearchParams(location.search),g=document.getElementById('g'),w=+(q.get('w')||230);
+const add=(id,o,l,vb)=>{g.insertAdjacentHTML('beforeend',`<figure><svg width="${w}" viewBox="${vb||'0 0 600 1000'}">${Cast.svg(id,o)}</svg>${l}</figure>`)};
+const m=q.get('m')||'main';
+if(m==='main'){['chris','colin','graydon','justin','vicky','walker','tony'].forEach(i=>add(i,{expr:'smile',outfit:i==='chris'?'coat':'base'},i,q.get('vb')))}
+if(m==='all'){Object.keys(Cast.CAST).forEach(i=>add(i,{expr:q.get('e')||'smile'},i))}
+if(m==='fits'){(q.get('c')||'chris,colin,graydon,justin,vicky,walker,tony').split(',').forEach(i=>Object.keys(Cast.CAST[i].outfits).forEach(f=>add(i,{expr:q.get('e')||'happy',outfit:f,pose:q.get('p')||undefined},i+' '+f)))}
+if(m==='expr'){Object.keys(Cast.EXPR).forEach(e=>add(q.get('c')||'colin',{expr:e},e,'150 20 300 340'))}
+if(m==='poses'){Object.keys(Hands.POSES).forEach(s=>add(q.get('c')||'colin',{expr:'smile',pose:s},s))}
+if(m==='bg'){Object.keys(Backgrounds.BG).forEach(b=>(Backgrounds.VAR[b]||['']).forEach(v=>g.insertAdjacentHTML('beforeend',`<figure style="width:${w}px"><div style="height:${w*.5625}px">${Backgrounds.svg(v?b+'.'+v:b).replace('<svg','<svg width="100%" height="100%"')}</div>${b} ${v}</figure>`)))}
+</script>
